@@ -35,6 +35,15 @@ Return ONLY a JSON object with exactly these fields:
 }
 Return ONLY valid JSON. No markdown block formatting (e.g. no \`\`\`json). No explanation. No other text.`
 
+// Strip sequences that could be interpreted as role/instruction boundaries
+function sanitizeUserText(text) {
+  return text
+    .replace(/```/g, '')
+    .replace(/<\|.*?\|>/g, '')
+    .replace(/\b(system|assistant)\s*:/gi, '')
+    .trim()
+}
+
 // Called by aiController — receives the validated user input object { problemTitle, explanation }
 // Returns the messages array for the OpenRouter API call
 export function buildPrompt(userInput) {
@@ -46,7 +55,7 @@ export function buildPrompt(userInput) {
     },
     {
       role: 'user',
-      content: `Problem Title: ${problemTitle}\n\nCandidate's Explanation:\n${explanation}`
+      content: `Problem Title: ${sanitizeUserText(problemTitle)}\n\nCandidate's Explanation:\n${sanitizeUserText(explanation)}`
     }
   ]
 }

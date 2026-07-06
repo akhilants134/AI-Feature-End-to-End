@@ -15,20 +15,22 @@ import jwt from 'jsonwebtoken'
 
 const router = express.Router()
 
-// Mock JWT generator endpoint for testing and local usage
-router.post('/auth/token', (req, res) => {
-  const { username } = req.body || {}
-  const userId = username ? username.trim().toLowerCase() : 'candidate-123'
-  const email = username ? `${userId}@example.com` : 'candidate-123@example.com'
+// Mock JWT generator — disabled in production
+if (process.env.NODE_ENV !== 'production') {
+  router.post('/auth/token', (req, res) => {
+    const { username } = req.body || {}
+    const userId = username ? username.trim().toLowerCase() : 'candidate-123'
+    const email = username ? `${userId}@example.com` : 'candidate-123@example.com'
 
-  const token = jwt.sign(
-    { userId, email },
-    process.env.JWT_SECRET,
-    { expiresIn: '24h' }
-  )
+    const token = jwt.sign(
+      { userId, email },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    )
 
-  return res.status(200).json({ token })
-})
+    return res.status(200).json({ token })
+  })
+}
 
 // Update '/analyze' to a path that reflects your feature
 router.post('/analyze', authMiddleware, aiRateLimit, validateAIInput, aiController)
