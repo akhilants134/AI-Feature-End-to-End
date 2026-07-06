@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
 import { validateEnv } from './services/aiService.js'
 import aiRouter from './routes/aiRoutes.js'
 import { logError } from './utils/logger.js'
@@ -11,15 +12,18 @@ validateEnv()
 
 const app = express()
 
+app.use(helmet())
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true
 }))
-app.use(express.json())
+app.use(express.json({ limit: '1mb' }))
 
 // Health check — required for Render and the PR verification
-app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() })
+app.get('/health', (_req, res) => {
+  res.status(200).json({ status: 'ok' })
 })
 
 // Mount your AI routes — update the path if needed

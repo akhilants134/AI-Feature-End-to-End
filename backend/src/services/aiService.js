@@ -41,7 +41,7 @@ export async function callAI(userInput, userId) {
       headers: {
         'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'http://localhost:5173',           // Frontend local URL
+        'HTTP-Referer': process.env.FRONTEND_URL || 'http://localhost:5173',
         'X-Title': 'AlgoExplain'                           // Feature application name
       },
       body: JSON.stringify({
@@ -70,7 +70,8 @@ export async function callAI(userInput, userId) {
     }
 
     if (!data.choices || !data.choices[0]) {
-      throw new Error(`Unexpected API response: ${JSON.stringify(data)}`)
+      logError('AI_UNEXPECTED_RESPONSE', { userId, model: MODEL })
+      throw new Error('Unexpected API response structure')
     }
 
     const content = data.choices[0].message.content
