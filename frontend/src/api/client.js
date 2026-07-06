@@ -15,13 +15,19 @@ export async function analyzeContent(problemTitle, explanation, token) {
   })
 
   if (!response.ok) {
-    const errorBody = await response.json()
+    let errorBody
+    try {
+      errorBody = await response.json()
+    } catch {
+      // Response body is not JSON — throw with HTTP status info
+      throw new Error(`Request failed (HTTP ${response.status})`)
+    }
     // The backend returns the graceful fallback scorecard with a 503 status.
     // Return it so the caller can render the degraded scorecard instead of an error.
     if (response.status === 503 && errorBody.fallback === true) {
       return errorBody
     }
-    throw new Error(errorBody.message || 'Request failed')
+    throw new Error(errorBody.message || `Request failed (HTTP ${response.status})`)
   }
 
   return response.json()
@@ -37,8 +43,14 @@ export async function getMockToken(username) {
   })
 
   if (!response.ok) {
-    const error = await response.json()
-    throw new Error(error.message || 'Failed to obtain mock token')
+    let errorMessage = `Failed to obtain mock token (HTTP ${response.status})`
+    try {
+      const error = await response.json()
+      errorMessage = error.message || errorMessage
+    } catch {
+      // Response body is not JSON — use the status-based message
+    }
+    throw new Error(errorMessage)
   }
 
   const data = await response.json()
