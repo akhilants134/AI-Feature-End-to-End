@@ -15,8 +15,13 @@ export async function analyzeContent(problemTitle, explanation, token) {
   })
 
   if (!response.ok) {
-    const error = await response.json()
-    throw new Error(error.message || 'Request failed')
+    const errorBody = await response.json()
+    // The backend returns the graceful fallback scorecard with a 503 status.
+    // Return it so the caller can render the degraded scorecard instead of an error.
+    if (response.status === 503 && errorBody.fallback === true) {
+      return errorBody
+    }
+    throw new Error(errorBody.message || 'Request failed')
   }
 
   return response.json()

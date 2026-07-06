@@ -12,9 +12,11 @@ export const aiRateLimit = rateLimit({
   // Justify your choice in README: N requests × $cost/req = max $X/user/hr
   max: 20,
 
-  // CONSTRAINT: Key by authenticated user ID, not IP address
-  // IP can be spoofed with proxies. User ID is tied to the JWT.
-  keyGenerator: (req) => req.user?.id?.toString() || req.ip,
+  // CONSTRAINT: Key by authenticated user ID, not IP address.
+  // IP can be spoofed with proxies and is shared behind NATs. authMiddleware runs
+  // before this middleware and rejects unauthenticated requests, so req.user.id is
+  // always present here — never fall back to req.ip.
+  keyGenerator: (req) => req.user.id.toString(),
 
   standardHeaders: true,
   legacyHeaders: false,

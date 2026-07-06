@@ -39,8 +39,8 @@ export async function callAI(userInput, userId) {
       headers: {
         'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'http://localhost:5173',           // Frontend local URL
-        'X-Title': 'AlgoExplain'                           // Feature application name
+        'HTTP-Referer': process.env.FRONTEND_URL || 'http://localhost:5173',  // Deployment/frontend URL for attribution
+        'X-Title': 'AlgoExplain'                                              // Feature application name
       },
       body: JSON.stringify({
         model: MODEL,
@@ -88,8 +88,20 @@ export async function callAI(userInput, userId) {
       }
       return JSON.parse(cleanContent.trim())
     } catch {
-      // Return raw content if JSON parse fails
-      return { rawOutput: content, parseError: true }
+      // Non-JSON model output can't populate the scorecard schema.
+      // Log the raw content and return the fallback shape so the controller
+      // and frontend treat it as a graceful degradation instead of a broken result.
+      console.error('[AI_PARSE_ERROR]', JSON.stringify({
+        timestamp: new Date().toISOString(),
+        userId,
+        endpoint: 'algo-explain-grader',
+        rawOutput: content
+      }))
+      return {
+        success: false,
+        fallback: true,
+        message: 'Analysis unavailable. Please try again shortly.'
+      }
     }
 
   } catch (err) {
