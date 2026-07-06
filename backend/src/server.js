@@ -24,8 +24,20 @@ app.get('/health', (req, res) => {
 app.use('/api', aiRouter)
 
 app.use((err, req, res, next) => {
-  console.error('[UNHANDLED_ERROR]', err.message)
-  res.status(500).json({ error: 'server_error', message: 'An unexpected error occurred.' })
+  const message = err instanceof Error ? err.message : String(err)
+  const stack = err instanceof Error ? err.stack : undefined
+  console.error('[UNHANDLED_ERROR]', { message, stack, path: req.path, method: req.method })
+  const statusCode = err.status || err.statusCode || 500
+  res.status(statusCode).json({ error: 'server_error', message: 'An unexpected error occurred.' })
+})
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[UNHANDLED_REJECTION]', reason instanceof Error ? reason.stack : reason)
+})
+
+process.on('uncaughtException', (err) => {
+  console.error('[UNCAUGHT_EXCEPTION]', err.stack || err)
+  process.exit(1)
 })
 
 const PORT = process.env.PORT || 3000

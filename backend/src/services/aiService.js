@@ -53,6 +53,13 @@ export async function callAI(userInput, userId) {
 
     clearTimeout(timeoutId)  // Always clear on success
 
+    if (!response.ok) {
+      const errorBody = await response.text()
+      throw new Error(
+        `OpenRouter API returned HTTP ${response.status}: ${errorBody.slice(0, 200)}`
+      )
+    }
+
     const data = await response.json()
 
     // CONSTRAINT 3: Token logging on every successful call
@@ -87,7 +94,7 @@ export async function callAI(userInput, userId) {
         cleanContent = cleanContent.slice(0, -3);
       }
       return JSON.parse(cleanContent.trim())
-    } catch {
+    } catch (parseErr) {
       // Non-JSON model output can't populate the scorecard schema.
       // Log the raw content and return the fallback shape so the controller
       // and frontend treat it as a graceful degradation instead of a broken result.
@@ -95,7 +102,8 @@ export async function callAI(userInput, userId) {
         timestamp: new Date().toISOString(),
         userId,
         endpoint: 'algo-explain-grader',
-        rawOutput: content
+        error: parseErr.message,
+        contentSnippet: content.slice(0, 200)
       }))
       return {
         success: false,
@@ -124,10 +132,14 @@ export async function callAI(userInput, userId) {
     }
 
     // CONSTRAINT 5: Fallback — never crash, always return this shape
+    const errorType = err.name === 'AbortError' ? 'timeout' : 'api_error'
     return {
       success: false,
       fallback: true,
-      message: 'Analysis unavailable. Please try again shortly.'
+      errorType,
+      message: errorType === 'timeout'
+        ? `Analysis timed out after ${TIMEOUT_MS / 1000}s. Please try again shortly.`
+        : 'Analysis unavailable. Please try again shortly.'
     }
   }
 }
