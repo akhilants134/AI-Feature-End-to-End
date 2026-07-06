@@ -14,6 +14,9 @@ frontend/.env
 .vscode/
 .idea/
 
+# Test coverage output
+coverage/
+
 # Temporary and build outputs
 dist/
 build/
