@@ -4,6 +4,8 @@
 
 import fetch from 'node-fetch'
 import { buildPrompt } from '../utils/promptBuilder.js'
+import { logInfo, logError } from '../utils/logger.js'
+import { stripCodeFences } from '../utils/sanitize.js'
 
 // Change this to your chosen model
 // Options: 'openai/gpt-4o-mini', 'google/gemini-2.0-flash', 'anthropic/claude-haiku-3-5'
@@ -57,15 +59,14 @@ export async function callAI(userInput, userId) {
 
     // CONSTRAINT 3: Token logging on every successful call
     if (data.usage) {
-      console.log('[AI_USAGE]', JSON.stringify({
-        timestamp: new Date().toISOString(),
+      logInfo('AI_USAGE', {
         userId,
         model: MODEL,
         promptTokens: data.usage.prompt_tokens,
         completionTokens: data.usage.completion_tokens,
         totalTokens: data.usage.total_tokens,
         endpoint: 'algo-explain-grader'
-      }))
+      })
     }
 
     if (!data.choices || !data.choices[0]) {
@@ -75,18 +76,7 @@ export async function callAI(userInput, userId) {
     const content = data.choices[0].message.content
 
     try {
-      // Clean up markdown block wraps if LLM accidentially returns them
-      let cleanContent = content.trim();
-      if (cleanContent.startsWith('```json')) {
-        cleanContent = cleanContent.slice(7);
-      }
-      if (cleanContent.startsWith('```')) {
-        cleanContent = cleanContent.slice(3);
-      }
-      if (cleanContent.endsWith('```')) {
-        cleanContent = cleanContent.slice(0, -3);
-      }
-      return JSON.parse(cleanContent.trim())
+      return JSON.parse(stripCodeFences(content))
     } catch {
       // Return raw content if JSON parse fails
       return { rawOutput: content, parseError: true }
@@ -96,19 +86,17 @@ export async function callAI(userInput, userId) {
     clearTimeout(timeoutId)  // Always clear in catch too
 
     if (err.name === 'AbortError') {
-      console.error('[AI_TIMEOUT]', JSON.stringify({
-        timestamp: new Date().toISOString(),
+      logError('AI_TIMEOUT', {
         userId,
         endpoint: 'algo-explain-grader',
         timeoutMs: TIMEOUT_MS
-      }))
+      })
     } else {
-      console.error('[AI_ERROR]', JSON.stringify({
-        timestamp: new Date().toISOString(),
+      logError('AI_ERROR', {
         userId,
         endpoint: 'algo-explain-grader',
         error: err.message
-      }))
+      })
     }
 
     // CONSTRAINT 5: Fallback — never crash, always return this shape

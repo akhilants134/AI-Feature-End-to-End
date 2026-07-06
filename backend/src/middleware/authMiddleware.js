@@ -1,10 +1,11 @@
 import jwt from 'jsonwebtoken';
+import { sendError } from '../utils/errorResponse.js';
 
 export function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'unauthorized', message: 'Authentication required' });
+    return sendError(res, 401, 'unauthorized', 'Authentication required');
   }
 
   const token = authHeader.split(' ')[1];
@@ -14,6 +15,6 @@ export function authMiddleware(req, res, next) {
     req.user = { id: decoded.userId, email: decoded.email };
     next();
   } catch (error) {
-    return res.status(401).json({ error: 'unauthorized', message: 'Invalid or expired token' });
+    return sendError(res, 401, 'unauthorized', 'Invalid or expired token');
   }
 }

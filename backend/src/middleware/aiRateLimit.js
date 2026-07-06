@@ -4,6 +4,8 @@
 // authMiddleware must run BEFORE this middleware to set req.user.
 
 import rateLimit from 'express-rate-limit'
+import { logWarn } from '../utils/logger.js'
+import { sendError } from '../utils/errorResponse.js'
 
 export const aiRateLimit = rateLimit({
   windowMs: 60 * 60 * 1000,  // 1 hour window
@@ -20,14 +22,11 @@ export const aiRateLimit = rateLimit({
   legacyHeaders: false,
 
   handler: (req, res) => {
-    console.warn('[RATE_LIMIT_EXCEEDED]', JSON.stringify({
-      timestamp: new Date().toISOString(),
+    logWarn('RATE_LIMIT_EXCEEDED', {
       userId: req.user?.id,
       endpoint: req.path
-    }))
-    return res.status(429).json({
-      error: true,
-      message: 'AI request limit reached. Try again in 60 minutes.',
+    })
+    return sendError(res, 429, true, 'AI request limit reached. Try again in 60 minutes.', {
       statusCode: 429,
       retryAfter: 3600
     })
