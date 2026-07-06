@@ -2,6 +2,9 @@
 // CONSTRAINT 5: Input validation — length check + at least one content check.
 // Adjust field name, max length, and content check for your specific feature.
 
+import { sendError } from '../utils/errorResponse.js'
+import { requireNonEmptyString, enforceMaxLength } from '../utils/validateField.js'
+
 const MAX_EXPLANATION_LENGTH = 2000
 const MAX_TITLE_LENGTH = 100
 
@@ -9,38 +12,12 @@ export function validateAIInput(req, res, next) {
   const { problemTitle, explanation } = req.body
 
   // Check 1: Title validation
-  if (!problemTitle || typeof problemTitle !== 'string' || problemTitle.trim().length === 0) {
-    return res.status(400).json({
-      error: 'title_required',
-      message: 'Problem title is required.'
-    })
-  }
-
-  if (problemTitle.length > MAX_TITLE_LENGTH) {
-    return res.status(400).json({
-      error: 'title_too_long',
-      message: `Problem title must not exceed ${MAX_TITLE_LENGTH} characters.`,
-      limit: MAX_TITLE_LENGTH,
-      received: problemTitle.length
-    })
-  }
+  if (!requireNonEmptyString(res, problemTitle, 'Problem title', 'title_required')) return
+  if (!enforceMaxLength(res, problemTitle, MAX_TITLE_LENGTH, 'Problem title', 'title_too_long')) return
 
   // Check 2: Explanation validation
-  if (!explanation || typeof explanation !== 'string' || explanation.trim().length === 0) {
-    return res.status(400).json({
-      error: 'explanation_required',
-      message: 'Explanation text is required.'
-    })
-  }
-
-  if (explanation.length > MAX_EXPLANATION_LENGTH) {
-    return res.status(400).json({
-      error: 'explanation_too_long',
-      message: `Explanation must not exceed ${MAX_EXPLANATION_LENGTH} characters.`,
-      limit: MAX_EXPLANATION_LENGTH,
-      received: explanation.length
-    })
-  }
+  if (!requireNonEmptyString(res, explanation, 'Explanation text', 'explanation_required')) return
+  if (!enforceMaxLength(res, explanation, MAX_EXPLANATION_LENGTH, 'Explanation', 'explanation_too_long')) return
 
   // Check 3: Domain-specific check (contains standard technical/algorithmic terminology)
   const techKeywords = [
@@ -54,10 +31,9 @@ export function validateAIInput(req, res, next) {
   const hasTechTerm = techKeywords.some(keyword => textLower.includes(keyword))
 
   if (!hasTechTerm) {
-    return res.status(400).json({
-      error: 'invalid_domain_content',
-      message: 'Your explanation does not seem to contain standard algorithmic or technical programming concepts. Please include time/space complexity or details of your data structures/loops.'
-    })
+    return sendError(res, 400, 'invalid_domain_content',
+      'Your explanation does not seem to contain standard algorithmic or technical programming concepts. Please include time/space complexity or details of your data structures/loops.'
+    )
   }
 
   next()

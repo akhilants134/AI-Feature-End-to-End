@@ -3,6 +3,8 @@
 // It delegates to aiService — it does NOT build prompts directly.
 
 import { callAI } from '../services/aiService.js'
+import { logError } from '../utils/logger.js'
+import { sendError } from '../utils/errorResponse.js'
 
 export async function aiController(req, res) {
   try {
@@ -20,10 +22,7 @@ export async function aiController(req, res) {
       result
     })
   } catch (err) {
-    console.error('[CONTROLLER_ERROR]', { error: err.message, userId: req.user?.id })
-    return res.status(500).json({
-      error: 'server_error',
-      message: 'Unable to process request. Please try again.'
-    })
+    logError('CONTROLLER_ERROR', { error: err.message, userId: req.user?.id })
+    return sendError(res, 500, 'server_error', 'Unable to process request. Please try again.')
   }
 }

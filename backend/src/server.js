@@ -3,6 +3,8 @@ import express from 'express'
 import cors from 'cors'
 import { validateEnv } from './services/aiService.js'
 import aiRouter from './routes/aiRoutes.js'
+import { logError } from './utils/logger.js'
+import { sendError } from './utils/errorResponse.js'
 
 // Block startup if API key missing
 validateEnv()
@@ -24,8 +26,8 @@ app.get('/health', (req, res) => {
 app.use('/api', aiRouter)
 
 app.use((err, req, res, next) => {
-  console.error('[UNHANDLED_ERROR]', err.message)
-  res.status(500).json({ error: 'server_error', message: 'An unexpected error occurred.' })
+  logError('UNHANDLED_ERROR', { error: err.message })
+  sendError(res, 500, 'server_error', 'An unexpected error occurred.')
 })
 
 const PORT = process.env.PORT || 3000

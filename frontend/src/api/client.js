@@ -4,14 +4,16 @@
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
-export async function analyzeContent(problemTitle, explanation, token) {
-  const response = await fetch(`${API_BASE}/api/analyze`, {
+async function request(path, { body, token } = {}) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ problemTitle, explanation })
+    headers,
+    body: JSON.stringify(body)
   })
 
   if (!response.ok) {
@@ -22,20 +24,16 @@ export async function analyzeContent(problemTitle, explanation, token) {
   return response.json()
 }
 
-export async function getMockToken(username) {
-  const response = await fetch(`${API_BASE}/api/auth/token`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ username })
+export async function analyzeContent(problemTitle, explanation, token) {
+  return request('/api/analyze', {
+    body: { problemTitle, explanation },
+    token
   })
+}
 
-  if (!response.ok) {
-    const error = await response.json()
-    throw new Error(error.message || 'Failed to obtain mock token')
-  }
-
-  const data = await response.json()
+export async function getMockToken(username) {
+  const data = await request('/api/auth/token', {
+    body: { username }
+  })
   return data.token
 }
